@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Détecteur drone / oiseau · Émile Martin</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛰️</text></svg>">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ===================== EN-TÊTE ===================== -->
+    <header class="hero">
+        <div class="radar">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+        <div class="hero-contenu">
+            <p class="surtitre">Vision par ordinateur · Projet personnel</p>
+            <h1>Apprendre à une machine à reconnaître un drone d'un oiseau</h1>
+            <p class="sous-titre">
+                Je voulais entraîner un détecteur capable de faire la différence
+                entre un drone et un oiseau dans le ciel. Récit du projet : de
+                l'idée de départ aux obstacles rencontrés, et de ce que j'y ai appris.
+            </p>
+        </div>
+    </header>
+
+    <!-- ===================== CHIFFRES-CLÉS ===================== -->
+    <section class="chiffres apparait">
+        <div class="chiffre">
+            <span class="nombre">~18 k</span>
+            <span class="etiquette">images d'entraînement</span>
+        </div>
+        <div class="chiffre">
+            <span class="nombre">2</span>
+            <span class="etiquette">classes (drone, oiseau)</span>
+        </div>
+        <div class="chiffre">
+            <span class="nombre">0,88</span>
+            <span class="etiquette">mAP50</span>
+        </div>
+        <div class="chiffre">
+            <span class="nombre">0,91</span>
+            <span class="etiquette">précision (drone)</span>
+        </div>
+        <div class="chiffre">
+            <span class="nombre">~11 ms</span>
+            <span class="etiquette">temps d'inférence</span>
+        </div>
+    </section>
+
+    <!-- ===================== POURQUOI CE PROJET ===================== -->
+    <section class="bloc apparait">
+        <h2>Pourquoi ce projet</h2>
+        <p>
+            Je m'intéresse à la vision par ordinateur, et je voulais un projet
+            concret pour la comprendre vraiment, pas juste suivre un tutoriel.
+            Distinguer un drone d'un oiseau dans le ciel m'a semblé un bon défi :
+            c'est un problème réel (la détection anti-drone), et assez simple
+            à poser pour qu'on puisse aller au fond des choses.
+        </p>
+        <p>
+            Mon objectif en commençant n'était pas d'obtenir le meilleur score
+            possible, mais de <strong>comprendre chaque étape</strong> : comment
+            on prépare des données, comment on entraîne un modèle de détection,
+            et surtout comment on sait s'il marche vraiment.
+        </p>
+    </section>
+
+    <!-- ===================== LE POINT DE DÉPART ===================== -->
+    <section class="bloc apparait">
+        <h2>Le point de départ</h2>
+        <p>
+            J'ai utilisé YOLOv8, un modèle de détection d'objets éprouvé. Testé
+            tel quel, il ne connaît pas la notion de « drone » : il appelait tous
+            mes drones « avion » ou « cerf-volant ». C'était attendu : le modèle
+            de base est entraîné sur des objets du quotidien.
+        </p>
+        <p>
+            La solution classique, c'est le <em>fine-tuning</em> : reprendre un
+            modèle déjà entraîné et le ré-entraîner sur mes propres classes.
+            J'ai récupéré un jeu d'environ <strong>18 000 images</strong>
+            annotées de drones et d'oiseaux, que j'ai dû réorganiser au bon
+            format et vérifier à la main (en traçant les boîtes sur les images
+            pour m'assurer que les annotations étaient correctes).
+        </p>
+    </section>
+
+    <!-- ===================== L'ENTRAÎNEMENT ===================== -->
+    <section class="bloc apparait">
+        <h2>L'entraînement</h2>
+        <p>
+            Plutôt que de lancer un gros entraînement d'un coup, j'ai procédé par
+            paliers, sur des quantités d'images croissantes, pour voir l'effet de
+            chaque ajout. À chaque fois, les indicateurs s'amélioraient :
+        </p>
+
+        <table class="tableau">
+            <thead>
+                <tr><th>Entraînement</th><th>Images</th><th>mAP50</th><th>mAP50-95</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Léger</td><td>2 000</td><td>0,83</td><td>0,62</td></tr>
+                <tr><td>Intermédiaire</td><td>6 000</td><td><strong>0,88</strong></td><td><strong>0,71</strong></td></tr>
+            </tbody>
+        </table>
+
+        <p>
+            Sur le papier, tout allait bien : un mAP50 de 0,88, une bonne
+            précision, une inférence à ~11 ms (assez rapide pour du temps réel).
+            J'étais plutôt confiant. C'est là que les choses se sont compliquées.
+        </p>
+    </section>
+
+    <!-- ===================== L'OBSTACLE ===================== -->
+    <section class="bloc apparait">
+        <h2>L'obstacle&nbsp;: le modèle échoue sur mes propres photos</h2>
+        <p>
+            J'ai voulu tester le modèle sur des photos que j'avais récupérées
+            moi-même, en dehors du jeu de données. Et là, surprise : il se
+            trompait régulièrement. Des oiseaux lointains étaient pris pour des
+            drones, et un drone vu de près était classé comme un oiseau.
+        </p>
+        <p>
+            C'était déroutant : comment un modèle avec de si bons scores pouvait-il
+            échouer autant ? Ma première idée a été classique : « il n'a pas assez
+            appris, il faut plus de données ». Mais avant de relancer un
+            entraînement plus gros, j'ai préféré <strong>comprendre</strong>
+            d'où venait l'erreur.
+        </p>
+    </section>
+
+    <!-- ===================== L'ENQUÊTE ===================== -->
+    <section class="bloc apparait">
+        <h2>L'enquête</h2>
+        <p>
+            J'ai écrit un petit script pour analyser le jeu de données : pour
+            chaque objet, quelle surface occupe-t-il dans l'image ? En comparant
+            drones et oiseaux, un écart énorme est apparu.
+        </p>
+
+        <table class="tableau">
+            <thead>
+                <tr><th></th><th>drone</th><th>oiseau</th></tr>
+            </thead>
+            <tbody>
+                <tr><td>Taille médiane</td><td>0,24 %</td><td>5,49 %</td></tr>
+                <tr><td>Objets très petits</td><td>35 %</td><td>3 %</td></tr>
+            </tbody>
+        </table>
+
+        <p>
+            Dans ce jeu de données, les drones sont presque toujours petits, et
+            les oiseaux presque toujours gros. Du coup, la taille à elle seule
+            suffisait au modèle pour « réussir » à l'entraînement : il n'a jamais
+            eu besoin d'apprendre la <em>forme</em> d'un drone (hélices, silhouette).
+            Il a pris le chemin le plus facile.
+        </p>
+        <p>
+            C'est ce qu'on appelle le <strong>biais d'apprentissage par raccourci</strong>,
+            ou <em>shortcut learning</em> : au lieu d'apprendre la vraie
+            caractéristique qui distingue les classes, le réseau exploite une
+            variable secondaire qui se trouve fortement corrélée dans les données,
+            ici la taille. Le raccourci qu'il a retenu tient en trois mots :
+            <strong>« petit = drone, gros = oiseau »</strong>.
+        </p>
+        <p>
+            Tant que je testais sur des images issues du même jeu de données, ce
+            raccourci marchait, et les scores étaient excellents. Mais sur mes
+            photos, les drones étaient gros (pris de près) et les oiseaux petits
+            (lointains) : exactement l'inverse. Le raccourci s'effondrait. C'est
+            un cas typique de <strong>décalage de distribution</strong>
+            (<em>domain shift</em>) : le modèle est performant sur sa distribution
+            d'entraînement, mais pas sur des données réelles qui en diffèrent.
+        </p>
+        <p>
+            Et surtout, ça répondait à ma question de départ : <strong>ajouter
+            des données du même jeu n'aurait rien arrangé</strong>, au contraire :
+            chaque image supplémentaire aurait renforcé la corrélation taille↔classe,
+            donc aggravé le biais. Le problème n'était pas la quantité de données,
+            mais leur représentativité.
+        </p>
+    </section>
+
+    <!-- ===================== CE QUE J'EN RETIENS ===================== -->
+    <section class="bloc apparait">
+        <h2>Ce que j'en retiens</h2>
+        <ul class="conclusions">
+            <li>Un bon score ne suffit pas : <strong>un modèle peut tricher</strong>
+                en apprenant un raccourci au lieu du vrai problème. Il faut toujours
+                le tester sur des données différentes de l'entraînement.</li>
+            <li>Avant d'ajouter des données ou de la puissance, <strong>mieux vaut
+                comprendre pourquoi ça échoue.</strong> Ici, l'analyse du jeu de
+                données a appris plus que n'importe quel ré-entraînement.</li>
+            <li>La qualité des données compte plus que la quantité. Un jeu de
+                données <strong>non représentatif du terrain réel</strong> produit
+                un modèle qui ne tient pas la route hors du laboratoire.</li>
+        </ul>
+        <p>
+            Au final, ce projet ne m'a pas donné le détecteur parfait, mais il
+            m'a appris à <strong>regarder un modèle d'un œil critique</strong>,
+            ce qui me semble bien plus utile. La suite logique serait de chercher
+            un jeu de données aux échelles plus réalistes, et de vérifier sa
+            distribution avant de relancer un entraînement.
+        </p>
+    </section>
+
+    <!-- ===================== NOTIONS ===================== -->
+    <section class="bloc apparait">
+        <h2>Notions abordées</h2>
+        <div class="tags">
+            <span>Détection d'objets (YOLOv8)</span>
+            <span>Fine-tuning</span>
+            <span>Préparation de données</span>
+            <span>mAP · précision · rappel</span>
+            <span>Analyse de jeu de données</span>
+            <span>Shortcut learning</span>
+            <span>Domain shift</span>
+            <span>Généralisation</span>
+            <span>Inférence temps réel</span>
+        </div>
+    </section>
+
+    <!-- ===================== PIED DE PAGE ===================== -->
+    <footer class="pied">
+        <p class="pied-nom">Émile Martin</p>
+        <p class="pied-infos">Élève-ingénieur · IMT Mines Alès · Systèmes embarqués &amp; IA</p>
+        <div class="pied-liens">
+            <a href="https://github.com/emile-martin" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://emile-martin.github.io" target="_blank" rel="noopener">Portfolio</a>
+        </div>
+    </footer>
+
+    <script src="apparition.js"></script>
+</body>
+</html>
