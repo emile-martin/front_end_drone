@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -17,12 +18,12 @@
             <span></span>
         </div>
         <div class="hero-contenu">
-            <p class="surtitre">Vision par ordinateur · Projet personnel</p>
-            <h1>Apprendre à une machine à reconnaître un drone d'un oiseau</h1>
+            <p class="surtitre">Vision par ordinateur · Détection d'objets</p>
+            <h1>Distinguer un drone d'un oiseau dans le ciel</h1>
             <p class="sous-titre">
-                Je voulais entraîner un détecteur capable de faire la différence
-                entre un drone et un oiseau dans le ciel. Récit du projet : de
-                l'idée de départ aux obstacles rencontrés, et de ce que j'y ai appris.
+                Un détecteur YOLOv8 entraîné à séparer drones et oiseaux, et
+                l'étude de sa défaillance sur des images réelles : l'histoire
+                d'un bon score qui cachait un modèle fragile.
             </p>
         </div>
     </header>
@@ -51,40 +52,60 @@
         </div>
     </section>
 
-    <!-- ===================== POURQUOI CE PROJET ===================== -->
+    <!-- ===================== LE PROBLÈME ===================== -->
     <section class="bloc apparait">
-        <h2>Pourquoi ce projet</h2>
+        <h2>Le problème</h2>
         <p>
-            Je m'intéresse à la vision par ordinateur, et je voulais un projet
-            concret pour la comprendre vraiment, pas juste suivre un tutoriel.
-            Distinguer un drone d'un oiseau dans le ciel m'a semblé un bon défi :
-            c'est un problème réel (la détection anti-drone), et assez simple
-            à poser pour qu'on puisse aller au fond des choses.
+            Distinguer un drone d'un oiseau à distance est un vrai problème de
+            détection anti-drone : les deux occupent le même ciel, se ressemblent
+            à faible résolution, et doivent être identifiés en temps réel. Le cas
+            d'étude retenu est la <strong>détection d'objets</strong> à deux
+            classes, drone et oiseau, par un réseau YOLOv8 spécialisé.
         </p>
         <p>
-            Mon objectif en commençant n'était pas d'obtenir le meilleur score
-            possible, mais de <strong>comprendre chaque étape</strong> : comment
-            on prépare des données, comment on entraîne un modèle de détection,
-            et surtout comment on sait s'il marche vraiment.
+            L'objectif n'est pas seulement d'obtenir un bon score, mais de
+            vérifier si ce score correspond à un modèle réellement capable de
+            généraliser à des images du monde réel. La réponse, nuancée, est le
+            cœur de ce projet.
         </p>
     </section>
 
-    <!-- ===================== LE POINT DE DÉPART ===================== -->
+    <!-- ===================== DÉTECTION VS CLASSIFICATION ===================== -->
     <section class="bloc apparait">
-        <h2>Le point de départ</h2>
+        <h2>Détecter, pas seulement classer</h2>
         <p>
-            J'ai utilisé YOLOv8, un modèle de détection d'objets éprouvé. Testé
-            tel quel, il ne connaît pas la notion de « drone » : il appelait tous
-            mes drones « avion » ou « cerf-volant ». C'était attendu : le modèle
-            de base est entraîné sur des objets du quotidien.
+            La <strong>classification</strong> répond à « qu'y a-t-il dans
+            l'image ? » pour l'image entière. La <strong>détection</strong>
+            répond à « quoi, et où ? » : elle entoure chaque objet d'une boîte
+            englobante, lui associe une classe et une probabilité. YOLOv8
+            (<em>You Only Look Once</em>) effectue cette tâche en une seule passe
+            du réseau, ce qui la rend rapide : un atout décisif pour un usage
+            temps réel.
         </p>
         <p>
-            La solution classique, c'est le <em>fine-tuning</em> : reprendre un
-            modèle déjà entraîné et le ré-entraîner sur mes propres classes.
-            J'ai récupéré un jeu d'environ <strong>18 000 images</strong>
-            annotées de drones et d'oiseaux, que j'ai dû réorganiser au bon
-            format et vérifier à la main (en traçant les boîtes sur les images
-            pour m'assurer que les annotations étaient correctes).
+            Le modèle de base est pré-entraîné sur COCO (80 classes d'objets du
+            quotidien), où la notion de « drone » n'existe pas : les drones y sont
+            classés « avion » ou « cerf-volant ». La spécialisation passe donc par
+            un <strong>fine-tuning</strong> : les poids du modèle pré-entraîné sont
+            ré-ajustés sur les deux classes cibles, drone et oiseau.
+        </p>
+    </section>
+
+    <!-- ===================== LES DONNÉES ===================== -->
+    <section class="bloc apparait">
+        <h2>Les données</h2>
+        <p>
+            L'entraînement repose sur un jeu d'environ <strong>18 000 images</strong>
+            annotées au format YOLO : à chaque image correspond un fichier texte
+            décrivant, pour chaque objet, sa classe et sa boîte (coordonnées
+            normalisées entre 0 et 1). Les annotations ont été vérifiées
+            visuellement, en reconvertissant ces coordonnées en pixels pour tracer
+            les boîtes sur les images et contrôler leur exactitude.
+        </p>
+        <p>
+            Le jeu a été réorganisé en ensembles d'entraînement et de validation
+            (80 / 20), avec un fichier de configuration déclarant les deux classes
+            (<code>0 = drone</code>, <code>1 = bird</code>).
         </p>
     </section>
 
@@ -92,53 +113,81 @@
     <section class="bloc apparait">
         <h2>L'entraînement</h2>
         <p>
-            Plutôt que de lancer un gros entraînement d'un coup, j'ai procédé par
-            paliers, sur des quantités d'images croissantes, pour voir l'effet de
-            chaque ajout. À chaque fois, les indicateurs s'amélioraient :
+            L'entraînement a été mené par paliers, sur des volumes croissants, afin
+            de mesurer l'apport des données plutôt que de lancer un run unique.
+            Les métriques de détection progressent à chaque étape :
         </p>
 
         <table class="tableau">
             <thead>
-                <tr><th>Entraînement</th><th>Images</th><th>mAP50</th><th>mAP50-95</th></tr>
+                <tr><th>Entraînement</th><th>Images</th><th>Époques</th><th>mAP50</th><th>mAP50-95</th></tr>
             </thead>
             <tbody>
-                <tr><td>Léger</td><td>2 000</td><td>0,83</td><td>0,62</td></tr>
-                <tr><td>Intermédiaire</td><td>6 000</td><td><strong>0,88</strong></td><td><strong>0,71</strong></td></tr>
+                <tr><td>Léger</td><td>2 000</td><td>15</td><td>0,83</td><td>0,62</td></tr>
+                <tr><td>Intermédiaire</td><td>6 000</td><td>30</td><td><strong>0,88</strong></td><td><strong>0,71</strong></td></tr>
             </tbody>
         </table>
 
         <p>
-            Sur le papier, tout allait bien : un mAP50 de 0,88, une bonne
-            précision, une inférence à ~11 ms (assez rapide pour du temps réel).
-            J'étais plutôt confiant. C'est là que les choses se sont compliquées.
+            Le <strong>mAP</strong> (<em>mean Average Precision</em>) mesure la
+            qualité des détections à différents seuils de recouvrement entre la
+            boîte prédite et la boîte réelle (IoU). Le mAP50-95, plus strict,
+            continuait de croître à la dernière époque sans déclencher l'arrêt
+            anticipé (<em>early stopping</em>) : signe qu'un entraînement plus
+            long aurait encore amélioré les scores de validation.
         </p>
     </section>
 
-    <!-- ===================== L'OBSTACLE ===================== -->
+    <!-- ===================== LE MODÈLE EN ACTION (GALERIE) ===================== -->
     <section class="bloc apparait">
-        <h2>L'obstacle&nbsp;: le modèle échoue sur mes propres photos</h2>
+        <h2>Le modèle en action</h2>
         <p>
-            J'ai voulu tester le modèle sur des photos que j'avais récupérées
-            moi-même, en dehors du jeu de données. Et là, surprise : il se
-            trompait régulièrement. Des oiseaux lointains étaient pris pour des
-            drones, et un drone vu de près était classé comme un oiseau.
+            Sur des images proches de la distribution d'entraînement, le détecteur
+            produit des résultats nets : chaque objet est entouré d'une boîte,
+            étiqueté de sa classe et de sa probabilité.
         </p>
+
+        <div class="galerie">
+            <figure class="apercu">
+                <img src="images_html/reussite.jpg" alt="Drone détecté avec un cadre et sa probabilité">
+                <figcaption>Drone détecté, silhouette nette et probabilité élevée.</figcaption>
+            </figure>
+            <figure class="apercu">
+                <img src="images_html/reussite_2.jpg" alt="Oiseau détecté avec un cadre et sa probabilité">
+                <figcaption>Oiseau correctement classé.</figcaption>
+            </figure>
+        </div>
+    </section>
+
+    <!-- ===================== LA DÉFAILLANCE ===================== -->
+    <section class="bloc apparait">
+        <h2>La défaillance sur images réelles</h2>
         <p>
-            C'était déroutant : comment un modèle avec de si bons scores pouvait-il
-            échouer autant ? Ma première idée a été classique : « il n'a pas assez
-            appris, il faut plus de données ». Mais avant de relancer un
-            entraînement plus gros, j'ai préféré <strong>comprendre</strong>
-            d'où venait l'erreur.
+            Confronté à des images extérieures au jeu de données, le modèle se
+            trompe de façon systématique malgré ses bons scores : des oiseaux
+            lointains sont détectés comme des drones, et un drone vu de près est
+            classé comme un oiseau. Un mAP50 élevé ne garantissait donc pas la
+            robustesse hors du jeu d'entraînement.
+        </p>
+
+        <figure class="apercu apercu-large">
+            <img src="images_html/echec.jpg" alt="Oiseaux lointains détectés à tort comme des drones">
+            <figcaption>Des oiseaux lointains, classés « drone » avec une forte confiance.</figcaption>
+        </figure>
+
+        <p>
+            L'hypothèse spontanée (« le modèle manque de données ») a été écartée
+            au profit d'une analyse de la cause réelle, avant tout ré-entraînement.
         </p>
     </section>
 
-    <!-- ===================== L'ENQUÊTE ===================== -->
+    <!-- ===================== LE DIAGNOSTIC ===================== -->
     <section class="bloc apparait">
-        <h2>L'enquête</h2>
+        <h2>Le diagnostic : un biais de taille</h2>
         <p>
-            J'ai écrit un petit script pour analyser le jeu de données : pour
-            chaque objet, quelle surface occupe-t-il dans l'image ? En comparant
-            drones et oiseaux, un écart énorme est apparu.
+            Un script d'analyse mesure, pour chaque objet du jeu de données, la
+            surface de sa boîte en pourcentage de l'image. La comparaison entre
+            classes révèle un écart majeur :
         </p>
 
         <table class="tableau">
@@ -147,63 +196,78 @@
             </thead>
             <tbody>
                 <tr><td>Taille médiane</td><td>0,24 %</td><td>5,49 %</td></tr>
-                <tr><td>Objets très petits</td><td>35 %</td><td>3 %</td></tr>
+                <tr><td>Objets &lt; 0,1 % de l'image</td><td>35 %</td><td>3 %</td></tr>
+                <tr><td>Objets &lt; 1 % de l'image</td><td>84 %</td><td>20 %</td></tr>
             </tbody>
         </table>
 
         <p>
-            Dans ce jeu de données, les drones sont presque toujours petits, et
-            les oiseaux presque toujours gros. Du coup, la taille à elle seule
-            suffisait au modèle pour « réussir » à l'entraînement : il n'a jamais
-            eu besoin d'apprendre la <em>forme</em> d'un drone (hélices, silhouette).
-            Il a pris le chemin le plus facile.
-        </p>
-        <p>
-            C'est ce qu'on appelle le <strong>biais d'apprentissage par raccourci</strong>,
-            ou <em>shortcut learning</em> : au lieu d'apprendre la vraie
-            caractéristique qui distingue les classes, le réseau exploite une
-            variable secondaire qui se trouve fortement corrélée dans les données,
-            ici la taille. Le raccourci qu'il a retenu tient en trois mots :
-            <strong>« petit = drone, gros = oiseau »</strong>.
-        </p>
-        <p>
-            Tant que je testais sur des images issues du même jeu de données, ce
-            raccourci marchait, et les scores étaient excellents. Mais sur mes
-            photos, les drones étaient gros (pris de près) et les oiseaux petits
-            (lointains) : exactement l'inverse. Le raccourci s'effondrait. C'est
-            un cas typique de <strong>décalage de distribution</strong>
-            (<em>domain shift</em>) : le modèle est performant sur sa distribution
-            d'entraînement, mais pas sur des données réelles qui en diffèrent.
-        </p>
-        <p>
-            Et surtout, ça répondait à ma question de départ : <strong>ajouter
-            des données du même jeu n'aurait rien arrangé</strong>, au contraire :
-            chaque image supplémentaire aurait renforcé la corrélation taille↔classe,
-            donc aggravé le biais. Le problème n'était pas la quantité de données,
-            mais leur représentativité.
+            La répartition des classes est pourtant équilibrée (43 % / 57 %) : le
+            problème n'est pas un déséquilibre de classes, mais un
+            <strong>déséquilibre de taille</strong>. Dans ce jeu de données, les
+            drones sont presque toujours petits, les oiseaux presque toujours gros.
         </p>
     </section>
 
-    <!-- ===================== CE QUE J'EN RETIENS ===================== -->
+    <!-- ===================== SHORTCUT LEARNING ===================== -->
     <section class="bloc apparait">
-        <h2>Ce que j'en retiens</h2>
+        <h2>Le piège : l'apprentissage par raccourci</h2>
+        <p>
+            Face à cette corrélation, le réseau a appris un raccourci plutôt que la
+            vraie distinction : la taille suffisait à séparer les classes sur les
+            données d'entraînement, sans qu'il ait besoin d'apprendre la
+            <em>forme</em> d'un drone (hélices, silhouette). Ce phénomène porte un
+            nom : le <strong>biais d'apprentissage par raccourci</strong>
+            (<em>shortcut learning</em>), où un modèle exploite une variable
+            secondaire fortement corrélée au lieu de la caractéristique pertinente.
+        </p>
+
+        <div class="schema-biais">
+            <div class="axe-label">taille de l'objet : petit → grand</div>
+            <div class="barre">
+                <div class="zone drone-z">drones</div>
+                <div class="zone bird-z">oiseaux</div>
+            </div>
+            <p class="legende-schema">
+                Les deux classes ne se recouvrent presque pas en taille. La taille
+                seule permet de « réussir » l'entraînement.
+            </p>
+        </div>
+
+        <p>
+            Le raccourci appris tient en trois mots : <strong>« petit = drone,
+            gros = oiseau »</strong>. Il fonctionne tant que les données de test
+            suivent la même distribution. Sur des photos réelles où les drones sont
+            gros et les oiseaux lointains minuscules, la corrélation s'inverse et le
+            modèle s'effondre : c'est un <strong>décalage de distribution</strong>
+            (<em>domain shift</em>). Une nuance confirme le diagnostic : l'erreur
+            n'apparaît que lorsque la forme est ambiguë (objet flou, lointain, en
+            contre-jour) ; sur un objet net, la forme l'emporte et la classification
+            redevient correcte.
+        </p>
+    </section>
+
+    <!-- ===================== CONCLUSIONS ===================== -->
+    <section class="bloc apparait">
+        <h2>Enseignements</h2>
         <ul class="conclusions">
-            <li>Un bon score ne suffit pas : <strong>un modèle peut tricher</strong>
-                en apprenant un raccourci au lieu du vrai problème. Il faut toujours
-                le tester sur des données différentes de l'entraînement.</li>
-            <li>Avant d'ajouter des données ou de la puissance, <strong>mieux vaut
-                comprendre pourquoi ça échoue.</strong> Ici, l'analyse du jeu de
-                données a appris plus que n'importe quel ré-entraînement.</li>
-            <li>La qualité des données compte plus que la quantité. Un jeu de
-                données <strong>non représentatif du terrain réel</strong> produit
-                un modèle qui ne tient pas la route hors du laboratoire.</li>
+            <li>Un score de validation élevé ne prouve pas la généralisation : un
+                modèle peut <strong>exploiter un raccourci</strong> au lieu de
+                résoudre le vrai problème. Le test doit porter sur une distribution
+                différente de l'entraînement.</li>
+            <li>En présence d'un biais de raccourci, <strong>augmenter le volume de
+                données de même distribution renforce le biais</strong> au lieu de
+                le corriger : l'hypothèse « plus de données » était ici à écarter.</li>
+            <li>La <strong>représentativité des données prime sur la quantité</strong> :
+                un jeu dont les échelles ne recouvrent pas celles du terrain visé ne
+                produit pas un modèle robuste.</li>
         </ul>
         <p>
-            Au final, ce projet ne m'a pas donné le détecteur parfait, mais il
-            m'a appris à <strong>regarder un modèle d'un œil critique</strong>,
-            ce qui me semble bien plus utile. La suite logique serait de chercher
-            un jeu de données aux échelles plus réalistes, et de vérifier sa
-            distribution avant de relancer un entraînement.
+            La correction passe par les données (recouvrir les distributions de
+            tailles, ou changer pour un jeu aux échelles réalistes et comparables
+            entre classes), et non par un simple entraînement supplémentaire. La
+            vérification de la distribution d'un jeu de données devient ainsi une
+            étape préalable à tout entraînement.
         </p>
     </section>
 
@@ -214,11 +278,11 @@
             <span>Détection d'objets (YOLOv8)</span>
             <span>Fine-tuning</span>
             <span>Préparation de données</span>
-            <span>mAP · précision · rappel</span>
-            <span>Analyse de jeu de données</span>
+            <span>mAP · IoU · précision · rappel</span>
+            <span>Analyse de distribution</span>
             <span>Shortcut learning</span>
             <span>Domain shift</span>
-            <span>Généralisation</span>
+            <span>Early stopping</span>
             <span>Inférence temps réel</span>
         </div>
     </section>
